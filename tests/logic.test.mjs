@@ -2,7 +2,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { status, clampFog, search, plain, readHash, writeHash, km } from '../logic.js';
+import { status, clampFog, search, plain, readHash, writeHash, km, chooseLang } from '../logic.js';
+import de from '../texte.de.js';
+import fr from '../texte.fr.js';
 const read = f => JSON.parse(readFileSync(new URL(`../data/${f}`, import.meta.url))).daten.map(([n, h, lon, lat, rank, area, alt]) => {
   const names = [...n.split(' / '), ...alt.split(', ')].filter(Boolean).map(plain);
   return { n, h, lon, lat, rank, area, names, key: ' ' + names.join(' ') + ' ' + plain(area) };
@@ -36,4 +38,14 @@ test('Zahlenfeld und Link', () => {
   assert.deepEqual(h, { fog: 1150, view: { lat: 47.1, lon: 9.2, zoom: 9.5 } });
   assert.deepEqual(readHash('#h=abc&lat=&lon=900&z=4'), { fog: null });
   assert.ok(Math.abs(km(9.34324, 47.24942, 8.48529, 47.05679) - 68.2) < 1.5);
+});
+test('Startsprache: gemerkt, sonst Gerät, sonst Deutsch', () => {
+  assert.equal(chooseLang('fr', ['de-CH']), 'fr'); assert.equal(chooseLang(null, ['fr-CH', 'de']), 'fr');
+  assert.equal(chooseLang(null, ['en-US', 'fr-FR']), 'fr'); assert.equal(chooseLang('xx', ['en']), 'de'); assert.equal(chooseLang(null), 'de');
+});
+test('Deutsch und Französisch haben dieselben Einträge, keiner ist leer', () => {
+  const walk = (a, b, at = '') => { assert.deepEqual(Object.keys(a).sort(), Object.keys(b).sort(), at);
+    for (const k in a) { assert.equal(typeof a[k], typeof b[k], at + k); if (typeof a[k] === 'object') walk(a[k], b[k], k + '.'); else for (const t of [a, b]) assert.ok(typeof t[k] === 'function' ? t[k](1234) && t[k](1) : t[k].trim(), at + k); } };
+  walk(de, fr);
+  assert.ok(!/ß/.test(JSON.stringify(de)));
 });

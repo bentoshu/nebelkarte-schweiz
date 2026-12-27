@@ -5,7 +5,7 @@ import base64, collections, json, shutil, sys
 from pathlib import Path
 root, out = Path(__file__).resolve().parent.parent, Path(sys.argv[1])
 (out / "data").mkdir(parents=True, exist_ok=True)
-for f in ("app.js", "logic.js", "texte.de.js", "style.css"):
+for f in ("app.js", "logic.js", "texte.de.js", "texte.fr.js", "style.css"):
     shutil.copy(root / f, out)
 shutil.copytree(root / "lib", out / "lib", dirs_exist_ok=True)
 for f in (root / "data").glob("*.json"):
@@ -28,6 +28,6 @@ addProtocol('pack', async r => {
 window.NEBEL_TILES = 'pack://{z}/{x}/{y}';
 """)
 h = (root / "index.html").read_text()
-h = h.replace("</title>\n", """</title>\n<meta name="claude:search" content="Interactive relief map of Switzerland in German. Set the fog top height with a slider and see which named hills and peaks stick out above a white sea of fog, with a sortable peak list and search. Also: Nebelkarte, Nebelmeer, fog map.">\n""")
+h = h.replace("</title>\n", """</title>\n<meta name="claude:search" content="Interactive relief map of Switzerland in German and French, with a language button. Set the fog top height with a slider and see which named hills and peaks stick out above a white sea of fog, with a sortable peak list and search. Also: Nebelkarte, Nebelmeer, fog map.">\n""")
 h = "\n".join(l for l in h.split("\n") if 'href="icons/' not in l and 'rel="manifest"' not in l)
 (out / "index.html").write_text(h.replace('<script type="module" src="app.js">', '<script type="module" src="preview.js"></script>\n<script type="module" src="app.js">'))

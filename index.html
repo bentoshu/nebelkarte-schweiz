@@ -18,7 +18,7 @@
 <body>
 <main id="mapbox">
   <div id="map"></div>
-  <p id="loading" role="status">Karte wird geladen …</p>
+  <p id="loading" role="status"></p>
   <form id="searchform" role="search">
     <input id="search" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-controls="results">
     <ul id="results" hidden></ul>
@@ -27,6 +27,7 @@
     <button id="home" type="button"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     <button id="locate" type="button"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
     <button id="share" type="button"><svg viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></svg></button>
+    <button id="lang" type="button">FR</button>
   </div>
   <section id="card" hidden aria-live="polite">
     <div><strong id="cname"></strong><span id="cinfo"></span><span id="cstat"></span></div>

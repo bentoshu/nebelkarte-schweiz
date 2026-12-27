@@ -1,6 +1,7 @@
 import * as maplibregl from './lib/maplibre/maplibre-gl.mjs';
-import T from './texte.de.js';
-import { status, clampFog, search, plain, km, readHash, writeHash, H_MIN, H_MAX, H_STEP, H_START } from './logic.js';
+import de from './texte.de.js';
+import fr from './texte.fr.js';
+import { status, clampFog, search, plain, km, readHash, writeHash, chooseLang, H_MIN, H_MAX, H_STEP, H_START } from './logic.js';
 
 const $ = id => document.getElementById(id);
 const SWISS = [[5.93, 45.8], [10.51, 47.83]];
@@ -10,15 +11,38 @@ const start = readHash(location.hash);
 let fog = start.fog ?? H_START, sortBy = 'clear', me = null, meMarker, sel = null, pin, peaks = [], places = [], ready = false;
 
 // ---------- Texte
-document.documentElement.lang = T.sprache;
-document.title = T.titel;
+const LANGS = { de, fr };
+const stored = () => { try { return localStorage.getItem('sprache'); } catch { return null; } };
+let lang = chooseLang(stored(), navigator.languages), T = LANGS[lang];
 const text = (id, s) => { $(id).textContent = s; };
 const name = (id, s) => { $(id).setAttribute('aria-label', s); $(id).title = s; };
-text('foglabel', T.nebelgrenze); text('loading', T.laden); text('incut', T.imAusschnitt);
-text('byclear', T.nachAbstand); text('bydist', T.nachDistanz); text('toggletext', T.listeZeigen);
-$('search').placeholder = T.suche;
-name('search', T.suche); name('fog', T.nebelgrenze); name('down', T.tiefer); name('up', T.hoeher);
-name('home', T.ganzeSchweiz); name('locate', T.standort); name('share', T.teilen); name('cclose', T.schliessen); name('sort', T.sortieren);
+function fixedTexts() {
+  document.documentElement.lang = T.sprache;
+  document.title = T.titel;
+  document.querySelector('meta[name=description]').content = T.beschreibung;
+  document.querySelector('meta[name=apple-mobile-web-app-title]').content = T.kurzname;
+  text('foglabel', T.nebelgrenze); text('loading', T.laden); text('incut', T.imAusschnitt);
+  text('byclear', T.nachAbstand); text('bydist', T.nachDistanz);
+  text('toggletext', $('panel').classList.contains('open') ? T.listeSchliessen : T.listeZeigen);
+  $('search').placeholder = T.suche;
+  name('search', T.suche); name('fog', T.nebelgrenze); name('down', T.tiefer); name('up', T.hoeher);
+  name('home', T.ganzeSchweiz); name('locate', T.standort); name('share', T.teilen); name('cclose', T.schliessen); name('sort', T.sortieren);
+  text('lang', T.wechsel); name('lang', T.wechselTitel); $('lang').lang = lang === 'de' ? 'fr' : 'de';
+}
+function switchLang() {
+  lang = lang === 'de' ? 'fr' : 'de'; T = LANGS[lang];
+  try { localStorage.setItem('sprache', lang); } catch { /* Wahl gilt dann nur bis zum Neuladen */ }
+  fixedTexts();
+  $('toast').hidden = true;
+  if (failed) text('loading', T.ladefehler);
+  if (meMarker) meMarker.getElement().title = T.standortDu;
+  if (!$('results').hidden) results();
+  if (sel) card();
+  list();
+}
+// Länder werden übersetzt, Gemeinden behalten ihren amtlichen Namen
+const area = p => T.laender[p.area] || p.area;
+let failed = false;
 
 // ---------- Farben
 const LIGHT = { land: [[200, '#a9bd86'], [600, '#b9bd7f'], [1100, '#c2a468'], [1700, '#a97f55'], [2400, '#94786a'], [3200, '#84797c'], [4600, '#6d6a74']],
@@ -118,8 +142,8 @@ async function load(file, kind) {
   const r = await fetch(`data/${file}`);
   if (!r.ok) throw new Error(`${file}: ${r.status}`);
   return (await r.json()).daten.map(([n, h, lon, lat, rank, area, alt], id) => {
-    const a = T.laender[area] || area, names = [...n.split(' / '), ...alt.split(', ')].filter(Boolean).map(plain);
-    return { id, kind, n, h, lon, lat, rank, area: a, names, key: ' ' + names.join(' ') + ' ' + plain(a) };
+    const lands = Object.values(LANGS).map(t => t.laender[area] || area).join(' '), names = [...n.split(' / '), ...alt.split(', ')].filter(Boolean).map(plain);
+    return { id, kind, n, h, lon, lat, rank, area, names, key: ' ' + names.join(' ') + ' ' + plain(lands) };
   });
 }
 
@@ -201,9 +225,9 @@ function list() {
 function row(p, extra) {
   const s = status(p.h, fog), r = el('button', 'row'), a = el('span'), v = el('span', `val ${s}`);
   r.type = 'button'; r.dataset.status = s;
-  a.append(el('span', '', p.n), el('small', '', `${T.hoehe(p.h)}, ${p.area}`));
+  a.append(el('span', '', p.n), el('small', '', `${T.hoehe(p.h)}, ${area(p)}`));
   v.append(s === 'nebel' ? T.status.nebel : T.plus(p.h - fog));
-  v.append(el('small', '', [s === 'knapp' ? T.status.knapp.split(' ')[0] : '', extra].filter(Boolean).join(', ')));
+  v.append(el('small', '', [s === 'knapp' ? T.knappKurz : '', extra].filter(Boolean).join(' · ')));
   r.append(symbol(s), a, v);
   r.onclick = () => jump(p);
   return r;
@@ -223,7 +247,7 @@ function select(p) {
 }
 function card() {
   const s = status(sel.h, fog);
-  text('cname', sel.n); text('cinfo', `${T.hoehe(sel.h)}, ${sel.area}`);
+  text('cname', sel.n); text('cinfo', `${T.hoehe(sel.h)}, ${area(sel)}`);
   text('cstat', `${T.status[s]}, ${T.abstand(sel.h - fog)}`); $('cstat').className = s;
 }
 
@@ -291,5 +315,8 @@ addEventListener('hashchange', () => {
   if (h.view && map) map.jumpTo({ center: [h.view.lon, h.view.lat], zoom: h.view.zoom });
 });
 
+$('lang').onclick = switchLang;
+
+fixedTexts();
 setFog(fog);
-init().catch(e => { console.error(e); text('loading', T.ladefehler); });
+init().catch(e => { console.error(e); failed = true; text('loading', T.ladefehler); });

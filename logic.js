@@ -13,6 +13,13 @@ export function clampFog(v) {
   return Math.min(H_MAX, Math.max(H_MIN, Math.round(n / H_STEP) * H_STEP));
 }
 
+/** Startsprache: gemerkte Wahl, sonst Gerätesprache, sonst Deutsch. */
+export function chooseLang(saved, device = []) {
+  if (saved === 'de' || saved === 'fr') return saved;
+  for (const l of device) { const k = l.slice(0, 2).toLowerCase(); if (k === 'de' || k === 'fr') return k; }
+  return 'de';
+}
+
 /** Suchtext vereinheitlichen: Säntis = saentis = santis. */
 export const plain = s => s.toLowerCase().replace(/ae/g, 'a').replace(/oe/g, 'o').replace(/ue/g, 'u')
   .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();

@@ -6,7 +6,7 @@ Nebelobergrenze einstellen und sehen, welche Gipfel aus dem Nebel ragen.
 
 - `index.html`, `style.css`, `app.js`: die Seite. Sie besteht nur aus Dateien und braucht keinen Server.
 - `logic.js`: Rechenregeln (frei, knapp, im Nebel), Suche, Link
-- `texte.de.js`: alle sichtbaren Texte
+- `texte.de.js`, `texte.fr.js`: alle sichtbaren Texte auf Deutsch und Französisch
 - `data/`: verkleinerte Kartendaten, erzeugt mit `scripts/build_data.py`
 - `.github/workflows/publish.yml`: veröffentlicht die Seite, wenn sich `main` ändert
 - `lib/maplibre/`: Kartensoftware MapLibre GL JS 6.23.1 (Lizenz liegt bei)

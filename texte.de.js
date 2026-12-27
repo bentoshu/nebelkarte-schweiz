@@ -1,14 +1,18 @@
-// Alle sichtbaren Texte. Für eine weitere Sprache diese Datei kopieren und übersetzen.
+// Alle sichtbaren deutschen Texte. Jeder Eintrag muss auch in texte.fr.js stehen.
 const m = n => Math.round(n).toLocaleString('de-CH').replace(/\s/g, '’');
 export default {
   sprache: 'de-CH',
-  titel: 'Nebelkarte Schweiz',
+  titel: 'Nebelkarte Schweiz', kurzname: 'Nebelkarte',
+  beschreibung: 'Nebelobergrenze einstellen und sehen, welche Gipfel aus dem Nebel ragen.',
+  // Knopf zum Wechseln: in der Sprache, zu der er führt
+  wechsel: 'FR', wechselTitel: 'Passer au français',
   nebelgrenze: 'Nebelobergrenze',
   hoehe: h => `${h} m`,
   tiefer: '10 m tiefer', hoeher: '10 m höher',
-  suche: 'Gipfel oder Ort suchen', sucheLeeren: 'Suche leeren',
+  suche: 'Gipfel oder Ort suchen',
   nichtsGefunden: 'Nichts gefunden',
   status: { frei: 'über dem Nebel', knapp: 'knapp über dem Nebel', nebel: 'im Nebel' },
+  knappKurz: 'knapp',
   abstand: d => d < 0 ? `${m(-d)} m unter der Nebelgrenze` : `+${m(d)} m`,
   plus: d => `+${m(d)} m`,
   gipfelImBild: n => n === 1 ? '1 Gipfel über dem Nebel' : `${m(n)} Gipfel über dem Nebel`,
@@ -23,7 +27,7 @@ export default {
   standortFehler: 'Standort nicht verfügbar. Erlaube ihn in den Browser-Einstellungen.',
   standortAusserhalb: 'Dein Standort liegt ausserhalb der Karte.',
   teilen: 'Link teilen', kopiert: 'Link kopiert', kopierFehler: 'Kopieren nicht möglich. Kopiere die Adresse oben im Browser.',
-  ganzeSchweiz: 'Ganze Schweiz', groesser: 'Vergrössern', kleiner: 'Verkleinern', schliessen: 'Schliessen',
+  ganzeSchweiz: 'Ganze Schweiz', schliessen: 'Schliessen',
   laden: 'Karte wird geladen …',
   ladefehler: 'Die Karte konnte nicht geladen werden. Prüfe die Verbindung und lade die Seite neu.',
   quelle: '© swisstopo',

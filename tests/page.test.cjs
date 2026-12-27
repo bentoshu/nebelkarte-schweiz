@@ -8,7 +8,7 @@ srv.listen(0, '127.0.0.1', async () => {
   const url = `http://127.0.0.1:${srv.address().port}/`, b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const { defaultBrowserType, ...phone } = devices['iPhone 13'];
   const open = async (hash = '', opt = {}) => {
-    const c = await b.newContext({ ...phone, ...opt }), p = await c.newPage(); p.bytes = 0; p.hosts = new Set(); p.errors = [];
+    const c = await b.newContext({ ...phone, locale: 'de-CH', ...opt }), p = await c.newPage(); p.bytes = 0; p.hosts = new Set(); p.errors = [];
     p.on('response', async r => { p.hosts.add(new URL(r.url()).host); if (r.status() >= 400) p.errors.push(r.url()); try { p.bytes += (await r.body()).length; } catch { } });
     p.on('pageerror', e => p.errors.push(e.message)); p.on('console', m => m.type() === 'error' && p.errors.push(m.text()));
     await p.goto(url + hash); await p.waitForFunction(() => window.nebel && nebel.map.loaded() && document.getElementById('loading').hidden, null, { timeout: 40000 }); return p;
@@ -37,11 +37,11 @@ srv.listen(0, '127.0.0.1', async () => {
         const l = await names(p); ok('Liste nach Abstand', l[0] === 'Säntis|frei', l.slice(0, 3).join(', '));
         ok('Hoher Kasten +794', (await p.textContent('#peaks')).includes('Hoher Kasten') && (await p.textContent('#peaks')).includes('+794 m'));
         await p.click('#bydist'); await p.waitForTimeout(150);
-        const d = await p.$$eval('#peaks .val small', e => e.map(x => parseFloat(x.textContent.split(', ').pop()))); ok('Liste nach Distanz', d.every((x, i) => !i || x >= d[i - 1]), d.slice(0, 4).join());
+        const d = await p.$$eval('#peaks .val small', e => e.map(x => parseFloat(x.textContent.split(' · ').pop()))); ok('Liste nach Distanz', d.every((x, i) => !i || x >= d[i - 1]), d.slice(0, 4).join());
         const req = p.bytes, t = await p.evaluate(async () => { const s = document.getElementById('fog'), dt = []; let a = performance.now();
           for (let v = 600; v <= 1800; v += 20) { s.value = v; const q = performance.now(); s.dispatchEvent(new Event('input')); await new Promise(requestAnimationFrame); dt.push(performance.now() - a); a = performance.now(); } dt.sort((x, y) => x - y); return [dt[dt.length >> 1], dt[Math.floor(dt.length * .95)]]; });
         console.log('     Regler, Zeit pro Bild (ohne Grafikchip): Median', t[0].toFixed(0), 'ms, 95 %', t[1].toFixed(0), 'ms');
-        await p.waitForTimeout(400); ok('Regler lädt nichts nach', p.bytes === req, `${p.bytes - req} Bytes`);
+        await p.waitForFunction(() => location.hash.startsWith('#h=1800&'), null, { timeout: 8000 }).catch(() => {}); ok('Regler lädt nichts nach', p.bytes === req, `${p.bytes - req} Bytes`);
         ok('Link enthält Höhe und Ort', /#h=1800&lat=47\.\d+&lon=9\.\d+&z=10/.test(p.url()), p.url().split('/').pop());
         const z = await p.evaluate(() => nebel.map.getZoom()), cd = await p.context().newCDPSession(p), T = (t, k) => cd.send('Input.dispatchTouchEvent', { type: t, touchPoints: t === 'touchEnd' ? [] : [{ x: 170 - k, y: 180, id: 1 }, { x: 200 + k, y: 180, id: 2 }] });
         await T('touchStart', 0); for (let k = 5; k <= 80; k += 5) { await T('touchMove', k); await p.waitForTimeout(16); } await T('touchEnd'); await p.waitForTimeout(500);
@@ -54,9 +54,27 @@ srv.listen(0, '127.0.0.1', async () => {
         await p.click('#locate'); await p.waitForTimeout(1200); await p.click('#toggle');
         ok('Standort: Distanz ab Standort', (await p.textContent('#distnote')).includes('Standort') && await p.isVisible('.me'));
         ok('Standort geht an keinen Server', [...p.hosts].every(h => h.startsWith('127.')));
-        await p.emulateMedia({ colorScheme: 'light' }); await p.waitForTimeout(1500);
+        await p.emulateMedia({ colorScheme: 'light' }); await p.waitForFunction(() => nebel.map.loaded() && nebel.map.getPaintProperty('bg', 'background-color') === '#eef2f4' && nebel.map.queryRenderedFeatures({ layers: ['up'] }).length > 0, null, { timeout: 15000 }).catch(() => {});
         ok('Wechsel hell/dunkel', await p.evaluate(() => nebel.map.getPaintProperty('bg', 'background-color') === '#eef2f4' && nebel.map.queryRenderedFeatures({ layers: ['up'] }).length > 0));
         ok('keine Fehler (3)', !p.errors.length, p.errors.join()); await p.context().close();
+      })(),
+      (async () => {
+        const p = await open('#h=1100&lat=47.37&lon=8.95&z=10', { locale: 'fr-CH', viewport: { width: 360, height: 640 } });
+        ok('Französisches Handy startet französisch', (await p.textContent('#foglabel')).startsWith('Limite') && await p.evaluate(() => document.documentElement.lang) === 'fr-CH');
+        await p.click('#toggle'); await near(p, 'Hörnli ZH'); await p.waitForTimeout(1700);
+        ok('Karte französisch', (await p.textContent('#cstat')).startsWith('juste au-dessus'), await p.textContent('#cstat'));
+        const vis = () => p.evaluate(() => [document.title, document.body.innerText, ...[...document.querySelectorAll('[title],[placeholder],[aria-label]')].filter(e => e.id !== 'lang').flatMap(e => [e.title, e.placeholder, e.getAttribute('aria-label')])].join(' '));
+        const t = await vis(); ok('kein Deutsch übrig', !/Nebel|Gipfel|Liste zeigen|schliessen|Standort|Distanz|Abstand|Schweiz|suchen|teilen|tiefer|höher|knapp/.test(t), (t.match(/Nebel\S*|Gipfel\S*|Standort|Distanz|Abstand/) || [''])[0]);
+        const fits = () => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && ['foglabel', 'byclear', 'bydist', 'toggle', 'card'].every(i => { const e = document.getElementById(i), r = e.getBoundingClientRect(); return e.scrollWidth <= e.clientWidth + 1 && r.right <= innerWidth && r.left >= 0; }) && (() => { const c = document.getElementById('card').getBoundingClientRect(), l = document.getElementById('lang').getBoundingClientRect(); return c.top >= l.bottom; })());
+        ok('passt auf 360 px', await fits());
+        const st = () => p.evaluate(() => [nebel.fog, nebel.map.getZoom().toFixed(2), nebel.map.getCenter().lat.toFixed(3), document.getElementById('cname').textContent, document.getElementById('panel').className].join());
+        const a = await st(); await p.click('#lang'); await p.waitForTimeout(300);
+        ok('Wechsel auf Deutsch, Zustand bleibt', a === await st() && (await p.textContent('#cstat')).startsWith('knapp über') && (await p.textContent('#toggletext')) === 'Liste schliessen', a);
+        const g = await vis(); ok('kein Französisch übrig', !/brouillard|sommet|Fermer|Distance|Marge|Partager|Suisse/.test(g));
+        await p.reload(); await p.waitForFunction(() => window.nebel && nebel.map.loaded()); ok('Wahl bleibt nach Neuladen', await p.textContent('#foglabel') === 'Nebelobergrenze');
+        await p.click('#lang'); await p.fill('#search', 'pfander allemagne'); const no = await p.textContent('#results'); await p.fill('#search', 'Pfänder Österreich');
+        ok('Suche mit Land in beiden Sprachen', no.includes('Aucun') && (await p.textContent('#results')).includes('Autriche'));
+        ok('keine Fehler (4)', !p.errors.length, p.errors.join()); await p.context().close();
       })()]);
   } catch (e) { bad++; console.log('ABBRUCH', e.message); }
   await b.close(); srv.close(); console.log(bad ? `${bad} Punkte offen` : 'alles in Ordnung'); process.exit(bad ? 1 : 0);
