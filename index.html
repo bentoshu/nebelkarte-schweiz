@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<title>Nebelkarte Schweiz</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Nebelobergrenze einstellen und sehen, welche Gipfel aus dem Nebel ragen.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14202a" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Nebelkarte">
+<link rel="stylesheet" href="lib/maplibre/maplibre-gl.css">
+<link rel="stylesheet" href="style.css">
+<link rel="modulepreload" href="lib/maplibre/maplibre-gl.mjs">
+</head>
+<body>
+<main id="mapbox">
+  <div id="map"></div>
+  <p id="loading" role="status">Karte wird geladen …</p>
+  <form id="searchform" role="search">
+    <input id="search" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-controls="results">
+    <ul id="results" hidden></ul>
+  </form>
+  <div id="tools">
+    <button id="home" type="button"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <button id="locate" type="button"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+    <button id="share" type="button"><svg viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></svg></button>
+  </div>
+  <section id="card" hidden aria-live="polite">
+    <div><strong id="cname"></strong><span id="cinfo"></span><span id="cstat"></span></div>
+    <button id="cclose" type="button"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </section>
+  <p id="toast" role="status" hidden></p>
+</main>
+<aside id="panel">
+  <div id="control">
+    <label id="foglabel" for="fognum"></label>
+    <span id="numbox"><input id="fognum" type="number" inputmode="numeric" min="300" max="3000" step="10"><span>m</span></span>
+    <div id="sliderrow">
+      <button id="down" type="button"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+      <input id="fog" type="range" min="300" max="3000" step="10">
+      <button id="up" type="button"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+    </div>
+  </div>
+  <button id="toggle" type="button" aria-expanded="false" aria-controls="list">
+    <span><strong id="count">&nbsp;</strong> <span id="incut"></span></span><b id="toggletext"></b>
+  </button>
+  <div id="list">
+    <div id="sort" role="group"><button id="byclear" type="button"></button><button id="bydist" type="button"></button></div>
+    <p id="distnote" hidden></p>
+    <ol id="peaks"></ol>
+    <p id="more"></p>
+  </div>
+</aside>
+<script type="module" src="app.js"></script>
+</body>
+</html>

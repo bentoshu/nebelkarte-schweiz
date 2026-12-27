@@ -1,0 +1,8 @@
+# Rohdaten und Arbeitsdateien gehoeren nie ins Repository
+/raw/
+__pycache__/
+node_modules/
+.venv/
+*.tif
+*.gpkg
+*.zip
