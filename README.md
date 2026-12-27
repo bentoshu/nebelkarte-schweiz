@@ -18,4 +18,4 @@ Daten: © swisstopo (swissALTIRegio, swissNAMES3D 2026, swissTLMRegio 2026, swis
 
 1. Auf GitHub den Reiter «Actions» öffnen und links «Website veröffentlichen» wählen.
 2. Einen früheren erfolgreichen Lauf (grüner Haken) öffnen und «Re-run all jobs» antippen. Die Website zeigt danach wieder diesen Stand.
-3. Das wirkt nur bis zur nächsten Änderung an `main`. Dauerhaft geht es, indem die Änderung in `main` rückgängig gemacht wird.
+3. Das geht bis 30 Tage nach dem ersten Lauf und wirkt nur bis zur nächsten Änderung an `main`. Dauerhaft geht es, indem die Änderung in `main` rückgängig gemacht wird.
