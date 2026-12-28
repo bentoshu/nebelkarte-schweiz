@@ -25,7 +25,7 @@ export default {
   keine: 'Kein Gipfel in diesem Ausschnitt ragt aus dem Nebel. Verkleinere die Karte oder senke die Nebelgrenze.',
   standort: 'Mein Standort', standortDu: 'Du bist hier',
   standortFehler: 'Standort nicht verfügbar. Erlaube ihn in den Browser-Einstellungen.',
-  standortHomeBildschirm: 'Das iPhone gibt den Standort hier nicht frei. Entferne das Symbol vom Home-Bildschirm und füge es neu hinzu, oder öffne die Karte in Safari.',
+  standortHomeBildschirm: 'Das iPhone gibt den Standort in der Karte vom Home-Bildschirm nicht frei. Öffne die Karte in Safari.',
   standortNichtGefunden: 'Standort nicht gefunden. Versuche es nochmals.',
   standortAusserhalb: 'Dein Standort liegt ausserhalb der Karte.',
   teilen: 'Link teilen', kopiert: 'Link kopiert', kopierFehler: 'Kopieren nicht möglich. Kopiere die Adresse oben im Browser.',

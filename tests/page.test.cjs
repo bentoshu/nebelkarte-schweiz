@@ -15,6 +15,7 @@ srv.listen(0, '127.0.0.1', async () => {
   };
   const names = p => p.$$eval('#peaks .row', r => r.map(x => x.children[1].firstChild.textContent + '|' + x.dataset.status));
   const setFog = async (p, v) => { await p.fill('#fognum', String(v)); await p.keyboard.press('Enter'); await p.waitForTimeout(250); };
+  const stat = (p, w) => p.waitForFunction(w => document.getElementById('cstat').textContent.startsWith(w), w, { timeout: 8000 }).then(() => true, () => false);
   const near = async (p, q) => { await p.fill('#search', q); await p.keyboard.press('Enter'); await p.waitForTimeout(300); return [await p.textContent('#cname'), await p.textContent('#cinfo'), await p.textContent('#cstat')].join(' | '); };
   try {
     await Promise.all([
@@ -27,8 +28,8 @@ srv.listen(0, '127.0.0.1', async () => {
         ok('kein seitliches Scrollen', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         for (const [q, h] of [['Säntis', 2502], ['Rigi Kulm', 1797], ['Chasseral', 1607], ['Napf', 1406], ['Hörnli ZH', 1133]]) {
           const r = await near(p, q); ok(`${q} bei 1000 m`, r.includes(h) && r.includes('über dem Nebel') && !r.includes('knapp'), r); }
-        await setFog(p, 1100); ok('Hörnli 1100 knapp', (await p.textContent('#cstat')).startsWith('knapp'));
-        await setFog(p, 1200); ok('Hörnli 1200 im Nebel', (await p.textContent('#cstat')).startsWith('im Nebel'));
+        await setFog(p, 1100); ok('Hörnli 1100 knapp', await stat(p, 'knapp'));
+        await setFog(p, 1200); ok('Hörnli 1200 im Nebel', await stat(p, 'im Nebel'));
         ok('St. Gallen im Nebel', (await near(p, 'St. Gallen')).includes('im Nebel'));
         ok('keine Fehler', !p.errors.length, p.errors.join()); await p.context().close();
       })(),

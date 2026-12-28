@@ -24,7 +24,7 @@ export default {
   keine: 'Aucun sommet n’émerge du brouillard dans cette zone. Réduisez la carte ou abaissez la limite du brouillard.',
   standort: 'Ma position', standortDu: 'Vous êtes ici',
   standortFehler: 'Position indisponible. Autorisez-la dans les réglages du navigateur.',
-  standortHomeBildschirm: 'L’iPhone ne donne pas accès à la position ici. Supprimez l’icône de l’écran d’accueil et ajoutez-la à nouveau, ou ouvrez la carte dans Safari.',
+  standortHomeBildschirm: 'L’iPhone ne donne pas accès à la position depuis l’écran d’accueil. Ouvrez la carte dans Safari.',
   standortNichtGefunden: 'Position introuvable. Réessayez.',
   standortAusserhalb: 'Votre position est en dehors de la carte.',
   teilen: 'Partager le lien', kopiert: 'Lien copié', kopierFehler: 'Copie impossible. Copiez l’adresse en haut du navigateur.',

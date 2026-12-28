@@ -16,10 +16,10 @@ Daten: © swisstopo (swissALTIRegio, swissNAMES3D 2026, swissTLMRegio 2026, swis
 
 ## Standort geht vom Home-Bildschirm aus nicht
 
-Auf dem iPhone kann der Standort in Safari funktionieren, in der Karte vom Home-Bildschirm aber nicht. Die Seite kann das nicht selbst beheben. Zwei Versuche:
+Auf dem iPhone kann der Standort in Safari funktionieren, in der Karte vom Home-Bildschirm aber nicht. Die Seite kann das nicht selbst beheben. Symbol entfernen und neu hinzufügen half in einem Test nicht.
 
-1. Symbol vom Home-Bildschirm entfernen, die Karte in Safari öffnen, neu zum Home-Bildschirm hinzufügen und den Standort erlauben, falls das iPhone fragt.
-2. Hilft das nicht: Symbol nochmals neu hinzufügen und dabei «Als Web-App öffnen» ausschalten. Die Karte öffnet sich dann in Safari.
+- Für den Standort die Karte in Safari öffnen.
+- Noch nicht bestätigt: Symbol entfernen, neu hinzufügen und dabei «Als Web-App öffnen» ausschalten. Es sollte die Karte dann in Safari öffnen.
 
 ## Zu einer früheren Version zurück
 
