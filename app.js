@@ -283,9 +283,11 @@ $('toggle').onclick = () => {
 $('cclose').onclick = () => select(null);
 $('home').onclick = () => map?.fitBounds(SWISS, { padding: 12, animate: !calm });
 let toastId;
-function toast(s) { text('toast', s); $('toast').hidden = false; clearTimeout(toastId); toastId = setTimeout(() => { $('toast').hidden = true; }, 4500); }
+function toast(s) { text('toast', s); $('toast').hidden = false; clearTimeout(toastId); toastId = setTimeout(() => { $('toast').hidden = true; }, s.length > 80 ? 9000 : 4500); }
+$('toast').onclick = () => { $('toast').hidden = true; };
 
 // Der Standort bleibt im Gerät: er wird nur für die Distanzen gebraucht, nie gesendet und nie in den Link geschrieben.
+// Vom Home-Bildschirm geöffnet, verweigert das iPhone den Standort teils ohne Rückfrage (code 1). Die Seite kann das nicht aufheben, nur erklären.
 $('locate').setAttribute('aria-pressed', false);
 $('locate').onclick = () => {
   if (!map) return;
@@ -299,7 +301,7 @@ $('locate').onclick = () => {
     meMarker = new maplibregl.Marker({ element: dot }).setLngLat([lon, lat]).addTo(map);
     $('locate').setAttribute('aria-pressed', true);
     map.easeTo({ center: [lon, lat], zoom: Math.max(map.getZoom(), 9), animate: !calm }); list();
-  }, () => toast(T.standortFehler), { timeout: 12000, maximumAge: 60000 });
+  }, e => toast(e.code !== 1 ? T.standortNichtGefunden : navigator.standalone ? T.standortHomeBildschirm : T.standortFehler), { timeout: 12000, maximumAge: 60000 });
 };
 $('share').onclick = async () => {
   saveUrl();

@@ -14,6 +14,13 @@ Nebelobergrenze einstellen und sehen, welche Gipfel aus dem Nebel ragen.
 
 Daten: © swisstopo (swissALTIRegio, swissNAMES3D 2026, swissTLMRegio 2026, swissBOUNDARIES3D 2026).
 
+## Standort geht vom Home-Bildschirm aus nicht
+
+Auf dem iPhone kann der Standort in Safari funktionieren, in der Karte vom Home-Bildschirm aber nicht. Die Seite kann das nicht selbst beheben. Zwei Versuche:
+
+1. Symbol vom Home-Bildschirm entfernen, die Karte in Safari öffnen, neu zum Home-Bildschirm hinzufügen und den Standort erlauben, falls das iPhone fragt.
+2. Hilft das nicht: Symbol nochmals neu hinzufügen und dabei «Als Web-App öffnen» ausschalten. Die Karte öffnet sich dann in Safari.
+
 ## Zu einer früheren Version zurück
 
 1. Auf GitHub den Reiter «Actions» öffnen und links «Website veröffentlichen» wählen.

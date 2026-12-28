@@ -75,6 +75,22 @@ srv.listen(0, '127.0.0.1', async () => {
         await p.click('#lang'); await p.fill('#search', 'pfander allemagne'); const no = await p.textContent('#results'); await p.fill('#search', 'Pfänder Österreich');
         ok('Suche mit Land in beiden Sprachen', no.includes('Aucun') && (await p.textContent('#results')).includes('Autriche'));
         ok('keine Fehler (4)', !p.errors.length, p.errors.join()); await p.context().close();
+      })(),
+      (async () => {
+        const p = await open('', { viewport: { width: 360, height: 640 } });
+        const say = async (code, standalone) => { await p.evaluate(([code, sa]) => { Object.defineProperty(navigator, 'standalone', { value: sa, configurable: true });
+          Object.defineProperty(navigator, 'geolocation', { value: { getCurrentPosition: (_, no) => no({ code }) }, configurable: true }); }, [code, standalone]); await p.click('#locate'); return p.textContent('#toast'); };
+        for (const [l, home, browser, lost] of [['de', 'Das iPhone gibt', 'Standort nicht verfügbar', 'Standort nicht gefunden'], ['fr', 'L’iPhone ne donne pas', 'Position indisponible', 'Position introuvable']]) {
+          ok(`Standort verweigert, Browser (${l})`, (await say(1, false)).startsWith(browser)); await p.click('#toast');
+          ok(`Standort nicht gefunden (${l})`, (await say(2, true)).startsWith(lost)); await p.click('#toast');
+          ok(`Standort zu langsam (${l})`, (await say(3, false)).startsWith(lost)); await p.click('#toast');
+          ok(`Standort verweigert, Home-Bildschirm (${l})`, (await say(1, true)).startsWith(home));
+          ok(`lange Meldung passt auf 360 px (${l})`, await p.evaluate(() => { const e = document.getElementById('toast'), r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && e.scrollWidth <= e.clientWidth && r.bottom <= document.getElementById('panel').getBoundingClientRect().top; }));
+          if (process.env.BILDER) await p.screenshot({ path: `${process.env.BILDER}/standort-${l}.png` });
+          await p.waitForTimeout(5500); ok(`lange Meldung bleibt länger (${l})`, await p.isVisible('#toast')); await p.click('#toast'); ok(`Antippen schliesst Meldung (${l})`, !await p.isVisible('#toast'));
+          await p.click('#lang');
+        }
+        ok('keine Fehler (5)', !p.errors.length, p.errors.join()); await p.context().close();
       })()]);
   } catch (e) { bad++; console.log('ABBRUCH', e.message); }
   await b.close(); srv.close(); console.log(bad ? `${bad} Punkte offen` : 'alles in Ordnung'); process.exit(bad ? 1 : 0);
