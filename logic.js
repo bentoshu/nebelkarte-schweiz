@@ -50,3 +50,36 @@ export function readHash(hash) {
   return o;
 }
 export const writeHash = (fog, c, zoom) => `#h=${fog}&lat=${c.lat.toFixed(4)}&lon=${c.lng.toFixed(4)}&z=${zoom.toFixed(2)}`;
+
+// ---------- Prognose (data/prognose.json, erzeugt mit scripts/forecast.py)
+export const REGIONS = ['west', 'mitte', 'ost', 'alpen', 'sued'], MAX_AGE = 6, TOO_OLD = 30;   // Stunden
+const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Zurich', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' });
+/** Tag, Stunde und Monat in Schweizer Zeit, unabhängig von der Zeitzone des Geräts. */
+export function swiss(ms) {
+  const p = Object.fromEntries(parts.formatToParts(ms).map(x => [x.type, x.value]));
+  return { day: `${p.year}-${p.month}-${p.day}`, hour: +p.hour, month: +p.month };
+}
+/** Prüft die Datei. Gibt null zurück, wenn sie fehlt, unvollständig oder zu alt ist. */
+export function readForecast(d, now) {
+  if (!d || !Array.isArray(d.zeiten) || !d.zeiten.length || !d.regionen || !d.wolken || !Array.isArray(d.raster)) return null;
+  const run = Date.parse(d.lauf), n = d.zeiten.length, age = (now - run) / 36e5;
+  if (!Number.isFinite(age) || age > TOO_OLD || REGIONS.some(r => d.regionen[r]?.length !== n)) return null;
+  // Auswählbar sind die Stunden von 6 bis 21 Uhr an höchstens vier Tagen
+  const slots = d.zeiten.map((z, i) => ({ i, ms: Date.parse(z), ...swiss(Date.parse(z)) })).filter(s => s.ms > now - 36e5 && s.hour >= 6 && s.hour <= 21);
+  const days = [...new Set(slots.map(s => s.day))].slice(0, 4);
+  const use = slots.filter(s => days.includes(s.day));
+  return use.length ? { data: d, run, old: age > MAX_AGE, slots: use, days } : null;
+}
+/** Erste Auswahl: jetzt, oder am Abend und in der Nacht der nächste Tag um 10 Uhr. */
+export const firstSlot = (f, now) => (swiss(now).day === f.slots[0].day ? f.slots[0] : f.slots.find(s => s.hour >= 10) || f.slots[0]);
+/** { art: 'nebel', von, bis, mitte } | { art: 'kein' | 'wolken' | 'unklar' } */
+export function fogAt(f, region, i) {
+  const v = f.data.regionen[region][i];
+  if (Array.isArray(v)) return { art: 'nebel', von: v[0], bis: v[1], mitte: clampFog((v[0] + v[1]) / 2) };
+  return { art: v === 0 ? 'kein' : v === 1 ? 'wolken' : 'unklar' };
+}
+/** Hohe und mittelhohe Wolken beim Gipfel: 'viel', 'teils', 'wenig' oder null, wenn es dort keine Prognose gibt. */
+export function cloudAt(f, p, i) {
+  const [x, y] = f.data.raster, c = f.data.wolken[`${Math.floor(p.lon / x)}_${Math.floor(p.lat / y)}`]?.[i];
+  return c == null || c === '-' ? null : +c >= 6 ? 'viel' : +c >= 3 ? 'teils' : 'wenig';
+}

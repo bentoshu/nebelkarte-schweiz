@@ -1,9 +1,12 @@
-# Veröffentlicht die Seite, wenn sich main ändert oder auf Knopfdruck.
+# Veröffentlicht die Seite, wenn sich main ändert, auf Knopfdruck und von Oktober bis März jede Stunde mit neuer Prognose.
+# Die Prognose wird nur mit der Seite veröffentlicht, nie ins Repository geschrieben.
 # Grundlage: actions/starter-workflows, pages/static.yml
 name: Website veröffentlichen
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: '17 * * 1-3,10-12 *'
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,7 +27,17 @@ jobs:
       - name: Nur die Dateien der Seite zusammenstellen
         run: |
           mkdir _site
-          cp -r index.html style.css app.js logic.js texte.de.js texte.fr.js manifest.webmanifest icons lib data _site/
+          cp -r index.html style.css app.js logic.js texte.de.js texte.fr.js prognose.js manifest.webmanifest icons lib data _site/
+      # Schlägt das fehl, bleibt die zuletzt veröffentlichte Prognose stehen. Die Seite meldet selbst, wenn sie zu alt ist.
+      - name: Prognose von MeteoSchweiz holen
+        timeout-minutes: 10
+        env:
+          SEITE: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+        run: |
+          if ! python3 scripts/forecast.py _site/data/prognose.json; then
+            echo "::warning::Keine neue Prognose. Die letzte veröffentlichte bleibt stehen."
+            curl -sfL -o _site/data/prognose.json "$SEITE/data/prognose.json" || rm -f _site/data/prognose.json
+          fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

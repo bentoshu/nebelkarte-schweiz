@@ -6,3 +6,5 @@ node_modules/
 *.tif
 *.gpkg
 *.zip
+# Wird beim Veröffentlichen erzeugt
+/data/prognose.json

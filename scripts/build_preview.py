@@ -5,7 +5,7 @@ import base64, collections, json, shutil, sys
 from pathlib import Path
 root, out = Path(__file__).resolve().parent.parent, Path(sys.argv[1])
 (out / "data").mkdir(parents=True, exist_ok=True)
-for f in ("app.js", "logic.js", "texte.de.js", "texte.fr.js", "style.css"):
+for f in ("app.js", "logic.js", "texte.de.js", "texte.fr.js", "prognose.js", "style.css"):
     shutil.copy(root / f, out)
 shutil.copytree(root / "lib", out / "lib", dirs_exist_ok=True)
 for f in (root / "data").glob("*.json"):

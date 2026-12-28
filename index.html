@@ -30,7 +30,7 @@
     <button id="lang" type="button">FR</button>
   </div>
   <section id="card" hidden aria-live="polite">
-    <div><strong id="cname"></strong><span id="cinfo"></span><span id="cstat"></span></div>
+    <div><strong id="cname"></strong><span id="cinfo"></span><span id="cstat"></span><span id="ccloud" hidden></span></div>
     <button id="cclose" type="button"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </section>
   <p id="toast" role="status" hidden></p>
@@ -45,6 +45,18 @@
       <button id="up" type="button"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
     </div>
   </div>
+  <section id="prog">
+    <div id="progbar">
+      <button id="progopen" type="button" aria-expanded="false" aria-controls="progopts"><strong id="progval"></strong><span id="progwhere"></span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+      <button id="progset" type="button" hidden></button>
+    </div>
+    <p id="progold" role="status" hidden></p>
+    <div id="progopts" hidden>
+      <div id="progsel"><select id="pregion"></select><select id="pday"></select><select id="phour"></select></div>
+      <p id="progmore"></p>
+      <p id="prognote"></p>
+    </div>
+  </section>
   <button id="toggle" type="button" aria-expanded="false" aria-controls="list">
     <span><strong id="count">&nbsp;</strong> <span id="incut"></span></span><b id="toggletext"></b>
   </button>

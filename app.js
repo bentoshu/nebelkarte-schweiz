@@ -1,6 +1,7 @@
 import * as maplibregl from './lib/maplibre/maplibre-gl.mjs';
 import de from './texte.de.js';
 import fr from './texte.fr.js';
+import { setupForecast } from './prognose.js';
 import { status, clampFog, search, plain, km, readHash, writeHash, chooseLang, H_MIN, H_MAX, H_STEP, H_START } from './logic.js';
 
 const $ = id => document.getElementById(id);
@@ -34,6 +35,7 @@ function switchLang() {
   try { localStorage.setItem('sprache', lang); } catch { /* Wahl gilt dann nur bis zum Neuladen */ }
   fixedTexts();
   $('toast').hidden = true;
+  prog.draw();
   if (failed) text('loading', T.ladefehler);
   if (meMarker) meMarker.getElement().title = T.standortDu;
   if (!$('results').hidden) results();
@@ -42,7 +44,7 @@ function switchLang() {
 }
 // Länder werden übersetzt, Gemeinden behalten ihren amtlichen Namen
 const area = p => T.laender[p.area] || p.area;
-let failed = false;
+let failed = false, prog;
 
 // ---------- Farben
 const LIGHT = { land: [[200, '#a9bd86'], [600, '#b9bd7f'], [1100, '#c2a468'], [1700, '#a97f55'], [2400, '#94786a'], [3200, '#84797c'], [4600, '#6d6a74']],
@@ -184,7 +186,7 @@ function setFog(v) {
   $('fog').value = v; $('fog').style.setProperty('--p', `${(v - H_MIN) / (H_MAX - H_MIN) * 100}%`);
   $('fog').setAttribute('aria-valuetext', T.hoehe(v));
   if (document.activeElement !== $('fognum')) $('fognum').value = v;
-  frameId ||= requestAnimationFrame(applyFog);
+  frameId ||= requestAnimationFrame(applyFog); prog?.sync();
 }
 function applyFog() {
   frameId = 0;
@@ -227,7 +229,7 @@ function row(p, extra) {
   r.type = 'button'; r.dataset.status = s;
   a.append(el('span', '', p.n), el('small', '', `${T.hoehe(p.h)}, ${area(p)}`));
   v.append(s === 'nebel' ? T.status.nebel : T.plus(p.h - fog));
-  v.append(el('small', '', [s === 'knapp' ? T.knappKurz : '', extra].filter(Boolean).join(' · ')));
+  v.append(el('small', '', [s === 'knapp' ? T.knappKurz : '', p.kind === 'peak' && prog?.clouds(p) === 'viel' ? T.wolkenKurz : '', extra].filter(Boolean).join(' · ')));
   r.append(symbol(s), a, v);
   r.onclick = () => jump(p);
   return r;
@@ -249,6 +251,8 @@ function card() {
   const s = status(sel.h, fog);
   text('cname', sel.n); text('cinfo', `${T.hoehe(sel.h)}, ${area(sel)}`);
   text('cstat', `${T.status[s]}, ${T.abstand(sel.h - fog)}`); $('cstat').className = s;
+  const c = sel.kind === 'peak' ? prog?.clouds(sel) : undefined;
+  $('ccloud').hidden = c === undefined; if (c !== undefined) text('ccloud', T.wolken[c] || T.wolken.keine);
 }
 
 // ---------- Suche
@@ -321,4 +325,5 @@ $('lang').onclick = switchLang;
 
 fixedTexts();
 setFog(fog);
+prog = setupForecast({ texts: () => T, get: () => fog, set: setFog, changed: () => { if (sel) card(); list(); }, auto: start.fog === null });
 init().catch(e => { console.error(e); failed = true; text('loading', T.ladefehler); });

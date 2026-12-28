@@ -1,4 +1,4 @@
-// Prüft die Seite in einem simulierten iPhone. Aufruf: node tests/page.test.cjs  (braucht Playwright)
+// Prüft die Seite in einem simulierten iPhone. Aufruf: node tests/page.test.cjs [karte|prognose]  (braucht Playwright)
 const { chromium, devices } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..'), type = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const srv = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(q.url.split(/[?#]/)[0]).replace(/\/$/, '/index.html'));
@@ -7,8 +7,13 @@ let bad = 0; const ok = (n, c, x = '') => { console.log(c ? 'ok  ' : 'FEHLT', n,
 srv.listen(0, '127.0.0.1', async () => {
   const url = `http://127.0.0.1:${srv.address().port}/`, b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const { defaultBrowserType, ...phone } = devices['iPhone 13'];
-  const open = async (hash = '', opt = {}) => {
-    const c = await b.newContext({ ...phone, locale: 'de-CH', ...opt }), p = await c.newPage(); p.bytes = 0; p.hosts = new Set(); p.errors = [];
+  // Prognose für die Tests: `row` gilt für jede Stunde, `age` ist das Alter in Stunden
+  const forecast = (row = {}, age = 1, cloud = '8') => { const run = Math.floor(Date.now() / 36e5) * 36e5 - age * 36e5, n = 97, iso = i => new Date(run + i * 36e5).toISOString().slice(0, 16) + 'Z', wolken = {};
+    for (let x = 39; x < 71; x++) for (let y = 457; y < 479; y++) wolken[`${x}_${y}`] = cloud.repeat(n);
+    return { lauf: iso(0), zeiten: [...Array(n).keys()].map(iso), raster: [.15, .1], wolken, regionen: Object.fromEntries(['west', 'mitte', 'ost', 'alpen', 'sued'].map(r => [r, Array(n).fill(r in row ? row[r] : 0)])) }; };
+  const open = async (hash = '', { data = forecast(), ...opt } = {}) => {
+    const c = await b.newContext({ ...phone, locale: 'de-CH', ...opt }), p = await c.newPage();
+    await p.route('**/data/prognose.json', r => data === 'fehlt' ? r.fulfill({ status: 200, contentType: 'application/json', body: '<html>kaputt' }) : data === 'offline' ? r.abort() : r.fulfill({ json: data })); p.bytes = 0; p.hosts = new Set(); p.errors = [];
     p.on('response', async r => { p.hosts.add(new URL(r.url()).host); if (r.status() >= 400) p.errors.push(r.url()); try { p.bytes += (await r.body()).length; } catch { } });
     p.on('pageerror', e => p.errors.push(e.message)); p.on('console', m => m.type() === 'error' && p.errors.push(m.text()));
     await p.goto(url + hash); await p.waitForFunction(() => window.nebel && nebel.map.loaded() && document.getElementById('loading').hidden, null, { timeout: 40000 }); return p;
@@ -17,8 +22,9 @@ srv.listen(0, '127.0.0.1', async () => {
   const setFog = async (p, v) => { await p.fill('#fognum', String(v)); await p.keyboard.press('Enter'); await p.waitForTimeout(250); };
   const stat = (p, w) => p.waitForFunction(w => document.getElementById('cstat').textContent.startsWith(w), w, { timeout: 8000 }).then(() => true, () => false);
   const near = async (p, q) => { await p.fill('#search', q); await p.keyboard.press('Enter'); await p.waitForTimeout(300); return [await p.textContent('#cname'), await p.textContent('#cinfo'), await p.textContent('#cstat')].join(' | '); };
+  const only = process.argv[2];
   try {
-    await Promise.all([
+    if (only !== 'prognose') await Promise.all([
       (async () => {
         const p = await open(); await p.waitForTimeout(500);
         ok('Startansicht unter 5 MB', p.bytes < 5e6, (p.bytes / 1e6).toFixed(2) + ' MB unkomprimiert');
@@ -93,6 +99,39 @@ srv.listen(0, '127.0.0.1', async () => {
         }
         ok('keine Fehler (5)', !p.errors.length, p.errors.join()); await p.context().close();
       })()]);
+    if (only === 'karte') return;
+    const shot = async (p, n) => { if (process.env.BILDER) await p.screenshot({ path: `${process.env.BILDER}/prognose-${n}.png` }); };
+    const txt = (p, i) => p.textContent('#' + i);
+    await Promise.all([
+      (async () => {
+        const p = await open('', { data: forecast({ mitte: [750, 900], ost: 1, alpen: null }), viewport: { width: 375, height: 667 } }); await p.waitForTimeout(500);
+        ok('Prognose stellt den Regler ein', await p.inputValue('#fog') === '830' && (await txt(p, 'progval')).includes('750–900 m'), await txt(p, 'progval') + ' / ' + await txt(p, 'progwhere'));
+        await near(p, 'Hörnli ZH'); await p.waitForTimeout(1700);
+        ok('Gipfel: Nebel und Wolken getrennt', (await txt(p, 'cstat')).startsWith('über dem Nebel') && await txt(p, 'ccloud') === 'hohe oder mittelhohe Wolken', await txt(p, 'cstat') + ' / ' + await txt(p, 'ccloud')); await shot(p, 'de');
+        ok('Kein Knopf, solange der Vorschlag gilt', !await p.isVisible('#progset'));
+        await setFog(p, 1200); ok('Von Hand überschreiben', await p.inputValue('#fog') === '1200' && await p.isVisible('#progset'));
+        await p.click('#progset'); ok('Vorschlag wieder einstellen', await p.inputValue('#fog') === '830');
+        await p.click('#progopen'); await shot(p, 'offen');
+        ok('Quelle und Stand sichtbar', /Lokalprognose vom .*Quelle: MeteoSchweiz/.test(await txt(p, 'prognote')) && await p.isVisible('#prognote'));
+        const days = await p.$$eval('#pday option', o => o.map(x => x.value)); await p.selectOption('#pday', days[1]); await p.selectOption('#phour', { label: '15\u00a0Uhr' });
+        ok('Tag und Stunde wählbar', days.length >= 3 && (await txt(p, 'progwhere')).endsWith('15\u00a0Uhr'), await txt(p, 'progwhere'));
+        for (const [r, t] of [['sued', 'Kein Nebel erwartet'], ['ost', 'Tiefe Wolken auf allen Höhen'], ['alpen', 'Nebelgrenze unklar']]) { await p.selectOption('#pregion', r); ok(`Region ${r}: ${t}, Regler bleibt`, await txt(p, 'progval') === t && await p.inputValue('#fog') === '830' && !await p.isVisible('#progset')); }
+        await p.selectOption('#pregion', 'mitte'); await p.click('#lang'); await p.waitForTimeout(200); await shot(p, 'fr');
+        ok('Prognose französisch', (await txt(p, 'prog')).includes('MétéoSuisse') && !/Nebel|Prognose|Regler|Uhr|Wolken/.test(await txt(p, 'prog')));
+        ok('keine Fehler (6)', !p.errors.length, p.errors.join()); await p.context().close();
+      })(),
+      (async () => {
+        const p = await open('#h=1300&lat=47.2&lon=8.5&z=9', { data: forecast({ mitte: [750, 900] }, 9, '1'), viewport: { width: 360, height: 640 } }); await p.waitForTimeout(300);
+        ok('Geteilter Link gewinnt', await p.inputValue('#fog') === '1300' && await p.isVisible('#progset'));
+        ok('Veraltete Prognose wird gemeldet', (await txt(p, 'progold')).startsWith('Die Prognose ist veraltet') && await p.isVisible('#progold')); await shot(p, 'alt');
+        ok('Prognose passt auf 360 px', await p.evaluate(() => ['prog', 'progbar', 'progopen'].every(i => { const e = document.getElementById(i), r = e.getBoundingClientRect(); return e.scrollWidth <= e.clientWidth + 1 && r.right <= innerWidth; })));
+        await near(p, 'Napf'); ok('Gipfel ohne hohe Wolken', (await txt(p, 'ccloud')).startsWith('kaum')); await p.context().close();
+      })(),
+      ...[['fehlt', 'fehlt', /^(Keine Prognose verfügbar|Prognose pausiert)/], ['offline', 'offline', /^(Keine Prognose verfügbar|Prognose pausiert)/], ['zu alt', forecast({ mitte: [750, 900] }, 40), /^(Keine aktuelle Prognose|Prognose pausiert)/], ['unvollständig', { lauf: 'x', zeiten: [1] }, /^(Keine aktuelle Prognose|Prognose pausiert)/]].map(async ([n, data, want]) => {
+        const p = await open('', { data }); await p.waitForTimeout(300); const t = await txt(p, 'progval'); await shot(p, 'ohne');
+        await setFog(p, 1200); await near(p, 'Säntis');
+        ok(`Daten ${n}: Hinweis und Karte läuft`, want.test(t) && await p.isDisabled('#progopen') && await p.inputValue('#fog') === '1200' && (await txt(p, 'cstat')).startsWith('über') && await p.isHidden('#ccloud'), t); await p.context().close();
+      })]);
   } catch (e) { bad++; console.log('ABBRUCH', e.message); }
-  await b.close(); srv.close(); console.log(bad ? `${bad} Punkte offen` : 'alles in Ordnung'); process.exit(bad ? 1 : 0);
+  finally { await b.close(); srv.close(); console.log(bad ? `${bad} Punkte offen` : 'alles in Ordnung'); process.exit(bad ? 1 : 0); }
 });
