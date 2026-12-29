@@ -51,6 +51,7 @@ def estimate(pairs):
     if clear is None or not any(h >= clear + 500 for h, _ in above): return None
     lower = max(h for h, c in prof if h < clear and c >= top * 2 / 3)
     inside = [x for y, x in pairs if y < (lower + clear) / 2]
+    if not inside: return None                                  # kein Punkt der Region liegt so tief, also keine Aussage
     if sum(inside) / len(inside) < .5: return None              # nur ein kleiner Teil der Region
     if clear - lower > 350 or lower > 1500: return None         # Übergang zu breit oder zu hoch für eine Nebeldecke
     if clear - lower < 100: lower = clear - 100

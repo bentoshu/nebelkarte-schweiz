@@ -22,6 +22,10 @@ class Test(unittest.TestCase):
         self.assertIsNone(estimate([(h, 1. if h < 800 or 1300 < h < 1900 else 0.) for h in H]))   # Wolken darüber
         self.assertIsNone(estimate([])); self.assertIsNone(estimate(layer(800)[:30]))              # zu wenig Punkte oben
 
+    def test_layer_below_all_points(self):
+        # 29.12.2026: Die berechnete Schicht lag tiefer als der tiefste Punkt der Region, das brach die ganze Prognose ab
+        self.assertIsNone(estimate([(h, 1.) for h in (353, 360, 361, 370, 374)] + [(h, 0.) for h in range(376, 2600, 2)]))
+
     def test_steady(self):
         f = [700, 900]
         self.assertEqual(steady([0, f, 0, f, f, f, f, 1]), [0, None, 0, f, f, f, f, 1])
