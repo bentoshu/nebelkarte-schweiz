@@ -33,7 +33,7 @@ export default {
       '<b>Kartensoftware:</b> MapLibre GL JS, © MapLibre contributors, <a href="lib/maplibre/LICENSE.txt">BSD-Lizenz</a>.',
     ] },
     { titel: 'Urheberrecht und Lizenz der Nebelkarte', inhalt: [
-      '© 2026 bentoshu. Programm und Texte stehen unter der <a href="LICENSE.txt">MIT-Lizenz</a>: Du darfst sie frei nutzen, ändern und weitergeben, auch kommerziell, wenn der Urheber- und Lizenzhinweis dabei bleibt. Es gibt keine Gewähr.',
+      '© 2026 Tobias Schürer. Programm und Texte stehen unter der <a href="LICENSE.txt">MIT-Lizenz</a>: Du darfst sie frei nutzen, ändern und weitergeben, auch kommerziell, wenn der Urheber- und Lizenzhinweis dabei bleibt. Es gibt keine Gewähr.',
       'Die Lizenz gilt nicht für Karten- und Wetterdaten und nicht für MapLibre. Dafür gelten die Bedingungen oben.',
       'Die Nebelkarte ist ein privates Projekt, kein Angebot von swisstopo oder MeteoSchweiz.',
     ] },

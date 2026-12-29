@@ -33,7 +33,7 @@ export default {
       '<b>Logiciel cartographique :</b> MapLibre GL JS, © MapLibre contributors, <a href="lib/maplibre/LICENSE.txt">licence BSD</a>.',
     ] },
     { titel: 'Droit d’auteur et licence de cette carte', inhalt: [
-      '© 2026 bentoshu. Le programme et les textes sont sous <a href="LICENSE.txt">licence MIT</a> : vous pouvez les utiliser, les modifier et les transmettre librement, même à des fins commerciales, si la mention du droit d’auteur et de la licence est conservée. Aucune garantie n’est donnée.',
+      '© 2026 Tobias Schürer. Le programme et les textes sont sous <a href="LICENSE.txt">licence MIT</a> : vous pouvez les utiliser, les modifier et les transmettre librement, même à des fins commerciales, si la mention du droit d’auteur et de la licence est conservée. Aucune garantie n’est donnée.',
       'Cette licence ne couvre ni les données cartographiques et météorologiques ni MapLibre. Les conditions ci-dessus s’y appliquent.',
       'Cette carte est un projet privé, pas une offre de swisstopo ou de MétéoSuisse.',
     ] },

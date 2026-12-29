@@ -18,7 +18,7 @@ Beim Heranzoomen lädt die Karte Bilder direkt von swisstopo (Landeskarte grau o
 
 ## Lizenz und Quellen
 
-Programm und Texte: © 2026 bentoshu, MIT-Lizenz, siehe `LICENSE.txt`. Die Lizenz gilt **nicht** für die Karten- und Wetterdaten und nicht für `lib/maplibre/`. Dafür gelten die Bedingungen der jeweiligen Quelle:
+Programm und Texte: © 2026 Tobias Schürer, MIT-Lizenz, siehe `LICENSE.txt`. Die Lizenz gilt **nicht** für die Karten- und Wetterdaten und nicht für `lib/maplibre/`. Dafür gelten die Bedingungen der jeweiligen Quelle:
 
 - Karten- und Höhendaten: © swisstopo (swissALTIRegio, swissNAMES3D 2026, swissTLMRegio 2026, swissBOUNDARIES3D 2026, Landeskarten grau, swissALTI3D-Relief), für diese Karte vereinfacht. Der volle Quellenhinweis für swissALTIRegio steht auf der Infoseite (`info.de.js`).
 - Prognose: Quelle MeteoSchweiz, CC BY 4.0, daraus eigene Schätzung der Nebelgrenze.

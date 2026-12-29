@@ -117,7 +117,7 @@ srv.listen(0, '127.0.0.1', async () => {
         const link = () => p.evaluate(() => location.hash);
         await p.click('#locate'); await p.waitForTimeout(1500); ok('Standort aus der Nähe: keine Kachel vom Standort', !p.topo.length && await p.evaluate(() => nebel.map.getZoom()) < 11.5, p.topo.length + ' Kacheln');
         ok('Link verrät den Standort nur grob', /lat=47\.0500&lon=8\.3000/.test(await link()), await link());
-        await p.click('#locate'); await setFog(p, 800); await p.waitForTimeout(700); ok('auch nach dem Ausschalten', /h=800&lat=47\.0500&lon=8\.3000/.test(await link()), await link()); await p.context().close();
+        await p.click('#locate'); await setFog(p, 800); await p.waitForFunction(() => location.hash.startsWith('#h=800&'), null, { timeout: 8000 }).catch(() => {}); ok('auch nach dem Ausschalten', /h=800&lat=47\.0500&lon=8\.3000/.test(await link()), await link()); await p.context().close();
       })(),
       (async () => {
         const p = await open('#h=750&lat=47.35&lon=8.49&z=13', { topo: false }); await p.waitForTimeout(800); await near(p, 'Uetliberg');
@@ -131,7 +131,7 @@ srv.listen(0, '127.0.0.1', async () => {
         ok('eigene Links der Infoseite gehen', own.length === 2 && codes.every(c => c === 200), codes.join());
         const fits = () => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), body = () => p.evaluate(() => document.title + document.body.innerText);
         ok('Infoseite passt auf 360 px (de)', await fits()); const g = await body(), n = (await links()).length;
-        for (const w of ['© 2026 bentoshu', 'MIT-Lizenz', '© swisstopo', 'Quelle MeteoSchweiz', 'CC BY 4.0', 'TINITALY', 'geoland.at', 'dl-de/by-2-0', 'RGEAlti', 'MapLibre']) if (!g.includes(w)) ok('Infoseite nennt ' + w, false);
+        for (const w of ['© 2026 Tobias Schürer', 'MIT-Lizenz', '© swisstopo', 'Quelle MeteoSchweiz', 'CC BY 4.0', 'TINITALY', 'geoland.at', 'dl-de/by-2-0', 'RGEAlti', 'MapLibre']) if (!g.includes(w)) ok('Infoseite nennt ' + w, false);
         if (process.env.BILDER) await p.screenshot({ path: `${process.env.BILDER}/info-de.png`, fullPage: true });
         await p.click('#lang'); const f = await body(); if (process.env.BILDER) await p.screenshot({ path: `${process.env.BILDER}/info-fr.png`, fullPage: true });
         ok('Infoseite französisch', await fits() && f.includes('licence MIT') && !/Nebel|Gipfel|Lizenz|Karte /.test(f) && (await links()).length === n && await p.evaluate(() => document.documentElement.lang) === 'fr-CH');
