@@ -48,6 +48,8 @@ export default {
   wolkenKurz: 'nuages',
   laden: 'Chargement de la carte…',
   ladefehler: 'La carte n’a pas pu être chargée. Vérifiez la connexion et rechargez la page.',
-  quelle: '© swisstopo',
+  quelle: '© swisstopo <a class="info" href="info.html">Info</a>',
+  details: 'Détails de la carte', detailsArt: { karte: 'Carte nationale', relief: 'Relief', aus: 'Aucun' },
+  detailsHinweis: 'Visible en zoomant de près. Les images viennent directement de swisstopo.',
   laender: { DE: 'Allemagne', AT: 'Autriche', FR: 'France', IT: 'Italie', LI: 'Liechtenstein', CH: 'Suisse' },
 };

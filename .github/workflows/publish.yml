@@ -27,7 +27,7 @@ jobs:
       - name: Nur die Dateien der Seite zusammenstellen
         run: |
           mkdir _site
-          cp -r index.html style.css app.js logic.js texte.de.js texte.fr.js prognose.js manifest.webmanifest icons lib data _site/
+          cp -r index.html style.css app.js logic.js texte.de.js texte.fr.js prognose.js info.html info.js info.de.js info.fr.js LICENSE.txt manifest.webmanifest icons lib data _site/
       # Schlägt das fehl, bleibt die zuletzt veröffentlichte Prognose stehen. Die Seite meldet selbst, wenn sie zu alt ist.
       - name: Prognose von MeteoSchweiz holen
         timeout-minutes: 10

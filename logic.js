@@ -49,6 +49,11 @@ export function readHash(hash) {
   if (lat !== null && lon !== null && zoom !== null && Math.abs(lat) < 85 && Math.abs(lon) <= 180) o.view = { lat, lon, zoom };
   return o;
 }
+/** Kartendetails von swisstopo: 'karte' (Vorgabe), 'relief' oder 'aus'. Sie erscheinen erst ab DETAIL_ZOOM. */
+export const DETAILS = ['karte', 'relief', 'aus'], DETAIL_ZOOM = 11.5;
+export const chooseDetail = saved => (DETAILS.includes(saved) ? saved : 'karte');
+/** Standort im Link nur auf rund einen Kilometer genau, solange die Karte noch dort steht. */
+export const blur = (c, me) => (me && km(c.lng, c.lat, me.lon, me.lat) < 1 ? { lng: Math.round(c.lng * 100) / 100, lat: Math.round(c.lat * 100) / 100 } : c);
 export const writeHash = (fog, c, zoom) => `#h=${fog}&lat=${c.lat.toFixed(4)}&lon=${c.lng.toFixed(4)}&z=${zoom.toFixed(2)}`;
 
 // ---------- Prognose (data/prognose.json, erzeugt mit scripts/forecast.py)

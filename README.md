@@ -7,13 +7,22 @@ Nebelobergrenze einstellen und sehen, welche Gipfel aus dem Nebel ragen.
 - `index.html`, `style.css`, `app.js`: die Seite. Sie besteht nur aus Dateien und braucht keinen Server.
 - `logic.js`: Rechenregeln (frei, knapp, im Nebel), Suche, Link
 - `texte.de.js`, `texte.fr.js`: alle sichtbaren Texte auf Deutsch und Französisch
+- `info.html`, `info.js`, `info.de.js`, `info.fr.js`: die Infoseite mit Anleitung, Quellen und Lizenzen
 - `prognose.js`: Vorschlag für die Nebelgrenze. `scripts/forecast.py` schätzt ihn aus der Lokalprognose von MeteoSchweiz.
 - `data/`: verkleinerte Kartendaten, erzeugt mit `scripts/build_data.py`
 - `.github/workflows/publish.yml`: veröffentlicht die Seite, wenn sich `main` ändert, und von Oktober bis März jede Stunde mit neuer Prognose
 - `lib/maplibre/`: Kartensoftware MapLibre GL JS 6.23.1 (Lizenz liegt bei)
 - `tests/`: `node --test tests/logic.test.mjs`, `node tests/page.test.cjs` und `python3 -m unittest tests/test_forecast.py`
 
-Daten: © swisstopo (swissALTIRegio, swissNAMES3D 2026, swissTLMRegio 2026, swissBOUNDARIES3D 2026). Prognose: Quelle MeteoSchweiz, daraus eigene Schätzung der Nebelgrenze.
+Beim Heranzoomen lädt die Karte Bilder direkt von swisstopo (Landeskarte grau oder Relief, wählbar mit «Kartendetails»).
+
+## Lizenz und Quellen
+
+Programm und Texte: © 2026 bentoshu, MIT-Lizenz, siehe `LICENSE.txt`. Die Lizenz gilt **nicht** für die Karten- und Wetterdaten und nicht für `lib/maplibre/`. Dafür gelten die Bedingungen der jeweiligen Quelle:
+
+- Karten- und Höhendaten: © swisstopo (swissALTIRegio, swissNAMES3D 2026, swissTLMRegio 2026, swissBOUNDARIES3D 2026, Landeskarten grau, swissALTI3D-Relief), für diese Karte vereinfacht. Der volle Quellenhinweis für swissALTIRegio steht auf der Infoseite (`info.de.js`).
+- Prognose: Quelle MeteoSchweiz, CC BY 4.0, daraus eigene Schätzung der Nebelgrenze.
+- MapLibre GL JS: BSD-Lizenz, siehe `lib/maplibre/LICENSE.txt`.
 
 ## Standort geht vom Home-Bildschirm aus nicht
 

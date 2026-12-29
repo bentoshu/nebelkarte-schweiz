@@ -27,6 +27,11 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 #tools button{box-shadow:var(--shade)}
 #lang{font-weight:700}
 #tools [aria-pressed=true]{background:var(--go);color:var(--bg)}
+#layers[aria-expanded=true]{background:var(--field)}
+#layerbox{position:absolute;z-index:4;top:64px;right:64px;width:230px;padding:12px;border-radius:12px;background:var(--bg);box-shadow:var(--shade);display:grid;gap:6px}
+#layerbox button{min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:none;text-align:left}
+#layerbox [aria-pressed=true]{background:var(--go);color:var(--bg);font-weight:600}
+#lhint{margin:2px 0 0;font-size:14px;color:var(--soft)}
 #card{position:absolute;z-index:2;left:10px;right:10px;bottom:30px;max-width:380px;display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px 8px 10px 14px;border-radius:12px;background:var(--bg);box-shadow:var(--shade)}
 #card strong,#card span{display:block}#card strong{font-size:18px}#cinfo{color:var(--soft)}
 #cclose{border:0;background:none;flex:none}
@@ -77,12 +82,13 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 #cstat{font-weight:700}
 .sym{width:16px;height:16px;stroke:none;fill:currentColor}.sym.nebel{fill:none;stroke:currentColor;stroke-width:3}
 .maplibregl-ctrl-bottom-right{z-index:1}
-.maplibregl-ctrl-attrib.maplibregl-ctrl{background:var(--bg);color:var(--ink);font:13px system-ui,sans-serif;padding:2px 8px}
+.maplibregl-ctrl-attrib.maplibregl-ctrl{background:var(--bg);color:var(--ink);font:13px system-ui,sans-serif;padding:0 8px}
+.maplibregl-ctrl-attrib a.info{display:inline-block;padding:4px 6px;margin-left:4px;color:var(--go);font-weight:600;text-decoration:underline}
 .pin{width:30px;height:30px;border:4px solid var(--go);border-radius:50%;pointer-events:none}
 .me{width:18px;height:18px;border-radius:50%;background:#1573e6;border:3px solid #fff;box-shadow:0 0 0 2px #1573e6}
 
 /* Niedrige Karte (Liste offen): Knöpfe als Reihe unter der Suche, damit die Infokarte Platz hat */
-@container (max-height:420px){#tools{top:64px;grid-auto-flow:column}#searchform{right:10px}#card{padding-block:6px;line-height:1.3;bottom:26px}#cstat,#ccloud{font-size:14px}}
+@container (max-height:420px){#tools{top:64px;grid-auto-flow:column}#searchform{right:10px}#layerbox{top:10px;right:10px}#card{padding-block:6px;line-height:1.3;bottom:26px}#cstat,#ccloud{font-size:14px}}
 
 @media(min-width:800px),(orientation:landscape) and (max-height:500px){
   body{flex-direction:row-reverse}
@@ -91,3 +97,12 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
   #list{display:block;flex:1}#toggle b{display:none}#toggle{pointer-events:none}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+body.page{display:block;height:auto;overflow:auto;font-size:17px;line-height:1.5}
+.page header{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;padding:8px 16px;padding-top:max(8px,env(safe-area-inset-top,0px));background:var(--bg);border-bottom:1px solid var(--line)}
+.page header a{display:flex;align-items:center;min-height:44px;font-weight:600;text-decoration:none}
+.page header button{width:46px;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.page a{color:var(--go)}
+#info{max-width:42em;margin:0 auto;padding:8px 16px 48px;overflow-wrap:break-word;hyphens:auto}
+#info h1{font-size:26px;line-height:1.2;margin:16px 0 8px}#info h2{font-size:20px;line-height:1.3;margin:32px 0 8px}
+#info p{margin:0 0 12px}#info ul{margin:0 0 12px;padding-left:20px}#info li{margin-bottom:8px}#info small{color:var(--soft);font-size:15px}

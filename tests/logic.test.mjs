@@ -13,6 +13,9 @@ const peaks = read('peaks.json'), places = read('places.json');
 const five = { 'Säntis': [2502, 'AI'], 'Rigi Kulm': [1798, 'SZ'], 'Chasseral': [1606, 'BE'], 'Napf': [1406, 'BE'], 'Hörnli': [1133, 'Fischenthal ZH'] };
 const get = n => peaks.find(p => p.n === n && p.area.endsWith(five[n][1]));
 
+import infoDe from '../info.de.js';
+import infoFr from '../info.fr.js';
+import { chooseDetail, blur } from '../logic.js';
 test('fünf Testgipfel: Höhe ±10 m und bei 1000 m frei', () => {
   for (const n in five) { assert.ok(Math.abs(get(n).h - five[n][0]) <= 10, n); assert.equal(status(get(n).h, 1000), 'frei', n); }
 });
@@ -61,6 +64,13 @@ test('Prognose: Stunden in Schweizer Zeit, Alter, Werte', () => {
 test('Deutsch und Französisch haben dieselben Einträge, keiner ist leer', () => {
   const walk = (a, b, at = '') => { assert.deepEqual(Object.keys(a).sort(), Object.keys(b).sort(), at);
     for (const k in a) { assert.equal(typeof a[k], typeof b[k], at + k); if (typeof a[k] === 'object') walk(a[k], b[k], k + '.'); else for (const t of [a, b]) assert.ok(typeof t[k] === 'function' ? t[k](1234) && t[k](1) : t[k].trim(), at + k); } };
-  walk(de, fr);
-  assert.ok(!/ß/.test(JSON.stringify(de)));
+  walk(de, fr); walk(infoDe, infoFr);
+  assert.ok(!/ß/.test(JSON.stringify(de) + JSON.stringify(infoDe)));
+  const links = o => JSON.stringify(o).match(/href=/g).length; assert.equal(links(infoDe), links(infoFr));
+});
+test('Kartendetails und grober Standort im Link', () => {
+  assert.deepEqual([null, 'x', 'relief', 'aus'].map(chooseDetail), ['karte', 'karte', 'relief', 'aus']);
+  const me = { lon: 8.30456, lat: 47.05123 };
+  assert.deepEqual(blur({ lng: 8.3047, lat: 47.0512 }, me), { lng: 8.3, lat: 47.05 });
+  assert.deepEqual(blur({ lng: 8.5, lat: 47.2 }, me), { lng: 8.5, lat: 47.2 }); assert.deepEqual(blur({ lng: 8.5, lat: 47.2 }, null), { lng: 8.5, lat: 47.2 });
 });

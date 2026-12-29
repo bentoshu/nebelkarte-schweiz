@@ -49,6 +49,8 @@ export default {
   wolkenKurz: 'Wolken',
   laden: 'Karte wird geladen …',
   ladefehler: 'Die Karte konnte nicht geladen werden. Prüfe die Verbindung und lade die Seite neu.',
-  quelle: '© swisstopo',
+  quelle: '© swisstopo <a class="info" href="info.html">Info</a>',
+  details: 'Kartendetails', detailsArt: { karte: 'Landeskarte', relief: 'Relief', aus: 'Aus' },
+  detailsHinweis: 'Sichtbar, wenn du nahe heranzoomst. Die Bilder kommen direkt von swisstopo.',
   laender: { DE: 'Deutschland', AT: 'Österreich', FR: 'Frankreich', IT: 'Italien', LI: 'Liechtenstein', CH: 'Schweiz' },
 };

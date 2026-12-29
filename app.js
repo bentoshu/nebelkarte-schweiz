@@ -2,18 +2,20 @@ import * as maplibregl from './lib/maplibre/maplibre-gl.mjs';
 import de from './texte.de.js';
 import fr from './texte.fr.js';
 import { setupForecast } from './prognose.js';
-import { status, clampFog, search, plain, km, readHash, writeHash, chooseLang, H_MIN, H_MAX, H_STEP, H_START } from './logic.js';
+import { status, clampFog, search, plain, km, readHash, writeHash, chooseLang, chooseDetail, blur, DETAILS, DETAIL_ZOOM, H_MIN, H_MAX, H_STEP, H_START } from './logic.js';
 
 const $ = id => document.getElementById(id);
 const SWISS = [[5.93, 45.8], [10.51, 47.83]];
 const FONT = ['sans-serif'];
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const start = readHash(location.hash);
-let fog = start.fog ?? H_START, sortBy = 'clear', me = null, meMarker, sel = null, pin, peaks = [], places = [], ready = false;
+let fog = start.fog ?? H_START, sortBy = 'clear', me = null, here = null, meMarker, sel = null, pin, peaks = [], places = [], ready = false;
 
 // ---------- Texte
 const LANGS = { de, fr };
-const stored = () => { try { return localStorage.getItem('sprache'); } catch { return null; } };
+const saved = k => { try { return localStorage.getItem(k); } catch { return null; } };
+const stored = () => saved('sprache');
+let detail = chooseDetail(saved('details'));
 let lang = chooseLang(stored(), navigator.languages), T = LANGS[lang];
 const text = (id, s) => { $(id).textContent = s; };
 const name = (id, s) => { $(id).setAttribute('aria-label', s); $(id).title = s; };
@@ -27,7 +29,8 @@ function fixedTexts() {
   text('toggletext', $('panel').classList.contains('open') ? T.listeSchliessen : T.listeZeigen);
   $('search').placeholder = T.suche;
   name('search', T.suche); name('fog', T.nebelgrenze); name('down', T.tiefer); name('up', T.hoeher);
-  name('home', T.ganzeSchweiz); name('locate', T.standort); name('share', T.teilen); name('cclose', T.schliessen); name('sort', T.sortieren);
+  name('home', T.ganzeSchweiz); name('locate', T.standort); name('share', T.teilen); name('layers', T.details);
+  text('ltitle', T.details); text('lhint', T.detailsHinweis); for (const d of DETAILS) text(`l${d}`, T.detailsArt[d]); name('cclose', T.schliessen); name('sort', T.sortieren);
   text('lang', T.wechsel); name('lang', T.wechselTitel); $('lang').lang = lang === 'de' ? 'fr' : 'de';
 }
 function switchLang() {
@@ -70,6 +73,22 @@ const lowFilter = h => ['all', ['<', ['get', 'h'], h], byZoom];
 const near = h => ['<', ['get', 'h'], h + 100];
 const label = ['format', ['get', 'n'], {}, '\n', {}, ['concat', ['to-string', ['get', 'h']], ' m'], { 'font-scale': .88 }];
 
+// Landeskarte und Relief kommen direkt von swisstopo, erst beim Heranzoomen und nur die gewählte Ansicht.
+const TILES = window.NEBEL_SWISSTOPO || 'https://wmts.geo.admin.ch/1.0.0/';
+const wmts = (layer, ext, maxzoom) => ({ type: 'raster', tiles: [`${TILES}${layer}/default/current/3857/{z}/{x}/{y}.${ext}`], tileSize: 256, minzoom: 8, maxzoom, bounds: [5.9, 45.77, 10.55, 47.85] });
+// Zweimal gezeichnet: kräftig unter dem Nebel und nochmals schwach darüber, damit sie durchschimmert
+const detailLayer = (kind, where, opacity) => ({ id: `${kind}-${where}`, type: 'raster', source: kind, minzoom: DETAIL_ZOOM, layout: { visibility: detail === kind ? 'visible' : 'none' },
+  paint: { 'raster-opacity': ['interpolate', ['linear'], ['zoom'], DETAIL_ZOOM, 0, DETAIL_ZOOM + .6, opacity], 'raster-fade-duration': calm ? 0 : 200,
+    // Dunkle Ansicht: Karte umgekehrt, also helle Linien auf dunklem Grund. Das Relief bleibt, nur gedämpft.
+    ...(C === DARK ? (kind === 'karte' ? { 'raster-brightness-min': 1, 'raster-brightness-max': 0 } : { 'raster-brightness-max': .7 }) : {}) } });
+function setDetail(d) {
+  detail = d; try { localStorage.setItem('details', d); } catch { /* gilt bis zum Neuladen */ }
+  markDetail(); if (!ready) return;
+  for (const k of ['karte', 'relief']) for (const w of ['unten', 'oben']) map.setLayoutProperty(`${k}-${w}`, 'visibility', d === k ? 'visible' : 'none');
+  map.setLayerZoomRange('towns', 0, townMax());
+}
+const townMax = () => (detail === 'karte' ? DETAIL_ZOOM + .3 : 24);   // die Landeskarte hat eigene Ortsnamen
+function markDetail() { for (const d of DETAILS) $(`l${d}`).setAttribute('aria-pressed', d === detail); }
 function style() {
   return {
     version: 8,
@@ -78,6 +97,7 @@ function style() {
         encoding: 'terrarium', tileSize: 256, minzoom: 6, maxzoom: 11, bounds: [5.625, 45.5833, 11.25, 48.4583], attribution: T.quelle },
       lakes: { type: 'geojson', data: 'data/lakes.json' },
       border: { type: 'geojson', data: 'data/border.json' },
+      karte: wmts('ch.swisstopo.pixelkarte-grau', 'jpeg', 18), relief: wmts('ch.swisstopo.swissalti3d-reliefschattierung', 'png', 17),
       frame: { type: 'geojson', data: frame() },
       towns: { type: 'geojson', data: fc(places.filter(p => p.rank >= 4)) },
       peaks: { type: 'geojson', data: fc(peaks), tolerance: 0 },
@@ -87,10 +107,12 @@ function style() {
       { id: 'land', type: 'color-relief', source: 'dem', paint: { 'color-relief-color': landColor() } },
       { id: 'shade', type: 'hillshade', source: 'dem', paint: { 'hillshade-exaggeration': ['interpolate', ['linear'], ['zoom'], 6, .55, 11, .42],
         'hillshade-shadow-color': C.shadow, 'hillshade-highlight-color': C.high, 'hillshade-accent-color': C.shadow, 'hillshade-illumination-anchor': 'map' } },
+      detailLayer('karte', 'unten', .55), detailLayer('relief', 'unten', .55),
       { id: 'lakes', type: 'fill', source: 'lakes', paint: { 'fill-color': C.lake } },
       { id: 'fog', type: 'color-relief', source: 'dem', paint: { 'color-relief-color': fogColor(fog) } },
       // Seen schimmern zur Orientierung durch den Nebel
       { id: 'lakes-hint', type: 'fill', source: 'lakes', paint: { 'fill-color': C.lake, 'fill-opacity': C === DARK ? .3 : .26 } },
+      detailLayer('karte', 'oben', .22), detailLayer('relief', 'oben', .22),
       { id: 'border', type: 'line', source: 'border', layout: { 'line-join': 'round' },
         paint: { 'line-color': C.border, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 1.4, 11, 3], 'line-opacity': .8 } },
       { id: 'frame', type: 'fill', source: 'frame', paint: { 'fill-color': C.bg } },
@@ -101,7 +123,7 @@ function style() {
       { id: 'up', type: 'symbol', source: 'peaks', filter: upFilter(fog),
         layout: { ...peakLayout(), 'icon-image': ['case', near(fog), 'knapp', 'frei'], 'text-size': ['interpolate', ['linear'], ['zoom'], 6, 12.5, 11, 15] },
         paint: { 'text-color': C.ink, 'text-halo-color': C.halo, 'text-halo-width': 1.8 } },
-      { id: 'towns', type: 'symbol', source: 'towns', filter: ['>=', ['get', 'i'], ['step', ['zoom'], 6, 8, 5, 9, 4]],
+      { id: 'towns', type: 'symbol', source: 'towns', maxzoom: townMax(), filter: ['>=', ['get', 'i'], ['step', ['zoom'], 6, 8, 5, 9, 4]],
         layout: { 'text-field': ['get', 'n'], 'text-font': FONT, 'text-size': ['interpolate', ['linear'], ['zoom'], 6, 12, 11, 16],
           'icon-image': 'town', 'text-variable-anchor': ['left', 'right', 'top', 'bottom'], 'text-radial-offset': .55, 'text-justify': 'auto',
           'symbol-sort-key': ['-', ['get', 'i']], 'text-padding': 4 },
@@ -206,7 +228,7 @@ function applyNames() {
 }
 function saveUrl() {
   if (!map) return;
-  try { history.replaceState(null, '', writeHash(fog, map.getCenter(), map.getZoom())); } catch { /* Vorschau ohne Adresszeile */ }
+  try { history.replaceState(null, '', writeHash(fog, blur(map.getCenter(), here), map.getZoom())); } catch { /* Vorschau ohne Adresszeile */ }
 }
 
 // ---------- Liste
@@ -239,7 +261,7 @@ function row(p, extra) {
 function jump(p) {
   $('search').blur(); $('results').hidden = true;
   select(p);
-  map[calm ? 'jumpTo' : 'flyTo']({ center: [p.lon, p.lat], zoom: Math.max(map.getZoom(), 11.5), ...(calm ? {} : { duration: 1400 }) });
+  map[calm ? 'jumpTo' : 'flyTo']({ center: [p.lon, p.lat], zoom: Math.max(map.getZoom(), 12.2), ...(calm ? {} : { duration: 1400 }) });
 }
 function select(p) {
   sel = p; pin?.remove(); $('card').hidden = !p;
@@ -268,7 +290,7 @@ $('search').addEventListener('input', results);
 $('search').addEventListener('focus', results);
 $('searchform').addEventListener('submit', e => { e.preventDefault(); const r = results(); if (r[0]) jump(r[0]); });
 document.addEventListener('pointerdown', e => { if (!$('searchform').contains(e.target)) $('results').hidden = true; });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('results').hidden = true; select(null); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { openLayers(false); $('results').hidden = true; select(null); } });
 
 // ---------- Bedienung
 $('fog').addEventListener('input', e => { $('fognum').blur(); setFog(+e.target.value); });
@@ -290,7 +312,8 @@ let toastId;
 function toast(s) { text('toast', s); $('toast').hidden = false; clearTimeout(toastId); toastId = setTimeout(() => { $('toast').hidden = true; }, s.length > 80 ? 9000 : 4500); }
 $('toast').onclick = () => { $('toast').hidden = true; };
 
-// Der Standort bleibt im Gerät: er wird nur für die Distanzen gebraucht, nie gesendet und nie in den Link geschrieben.
+// Der Standort bleibt im Gerät: er wird nur für die Distanzen gebraucht, nie gesendet und nur grob in den Link geschrieben.
+// Darum geht es dabei nie so nah heran, dass Kacheln von swisstopo für den Ort geladen würden.
 // Vom Home-Bildschirm geöffnet, verweigert das iPhone den Standort teils ohne Rückfrage (code 1). Die Seite kann das nicht aufheben, nur erklären.
 $('locate').setAttribute('aria-pressed', false);
 $('locate').onclick = () => {
@@ -300,11 +323,12 @@ $('locate').onclick = () => {
   navigator.geolocation.getCurrentPosition(p => {
     const { longitude: lon, latitude: lat } = p.coords;
     if (lon < 5.625 || lon > 11.25 || lat < 45.58 || lat > 48.46) return toast(T.standortAusserhalb);
-    me = { lon, lat }; sortBy = 'dist';
+    me = here = { lon, lat }; sortBy = 'dist';
     const dot = el('div', 'me'); dot.title = T.standortDu;
     meMarker = new maplibregl.Marker({ element: dot }).setLngLat([lon, lat]).addTo(map);
     $('locate').setAttribute('aria-pressed', true);
-    map.easeTo({ center: [lon, lat], zoom: Math.max(map.getZoom(), 9), animate: !calm }); list();
+    const z = map.getZoom(), near = z >= DETAIL_ZOOM - .5;
+    map.easeTo({ center: [lon, lat], zoom: Math.min(DETAIL_ZOOM - .5, Math.max(z, 9)), animate: !calm && !near }); list();
   }, e => toast(e.code !== 1 ? T.standortNichtGefunden : navigator.standalone ? T.standortHomeBildschirm : T.standortFehler), { timeout: 12000, maximumAge: 60000 });
 };
 $('share').onclick = async () => {
@@ -322,6 +346,13 @@ addEventListener('hashchange', () => {
 });
 
 $('lang').onclick = switchLang;
+const openLayers = o => { $('layerbox').hidden = !o; $('layers').setAttribute('aria-expanded', o); };
+$('layers').onclick = () => openLayers($('layerbox').hidden);
+for (const d of DETAILS) $(`l${d}`).onclick = () => { setDetail(d); openLayers(false); };
+document.addEventListener('pointerdown', e => { if (!$('layerbox').contains(e.target) && !$('layers').contains(e.target)) openLayers(false); });
+// Zurück von der Infoseite: dort gewählte Sprache übernehmen
+addEventListener('pageshow', () => { const s = stored(); if ((s === 'de' || s === 'fr') && s !== lang) switchLang(); });
+markDetail();
 
 fixedTexts();
 setFog(fog);
