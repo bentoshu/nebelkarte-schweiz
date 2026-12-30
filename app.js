@@ -51,10 +51,10 @@ let failed = false, prog;
 
 // ---------- Farben
 const LIGHT = { land: [[200, '#a9bd86'], [600, '#b9bd7f'], [1100, '#c2a468'], [1700, '#a97f55'], [2400, '#94786a'], [3200, '#84797c'], [4600, '#6d6a74']],
-  shadow: '#2f2433', high: '#fff3d6', lake: '#5d9fc4', border: '#8c1c3c', fogA: '#dbe3e9', fogB: '#fbfcfd', bg: '#eef2f4',
+  shadow: '#2f2433', high: '#fff3d6', lake: '#5d9fc4', border: '#8c1c3c', fogA: '#dbe3e9', fogB: '#fbfcfd', fogNah: '#f7fafc', bg: '#eef2f4',
   ink: '#1b1210', halo: '#ffffff', town: '#26343d', frei: '#7a2410', knapp: '#d07a00', nebel: '#66757f' };
 const DARK = { land: [[200, '#4d5d3f'], [600, '#5b6040'], [1100, '#6d5a3a'], [1700, '#6b4c36'], [2400, '#5f4a44'], [3200, '#57504f'], [4600, '#4c4a52']],
-  shadow: '#07090d', high: '#e8c999', lake: '#2c6485', border: '#ff7d9c', fogA: '#8f9da8', fogB: '#b9c4cc', bg: '#20303b',
+  shadow: '#07090d', high: '#e8c999', lake: '#2c6485', border: '#ff7d9c', fogA: '#8f9da8', fogB: '#b9c4cc', fogNah: '#96a6b3', bg: '#20303b',
   ink: '#fff6ef', halo: '#1a1412', town: '#13202a', frei: '#ffb59c', knapp: '#ffc040', nebel: '#4a5862' };
 const media = matchMedia('(prefers-color-scheme: dark)');
 const isDark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : media.matches; };
@@ -66,6 +66,9 @@ const landColor = () => ['interpolate', ['linear'], ['elevation'], ...C.land.fla
 // Weiche Kante, die genau auf der eingestellten Höhe endet: knapp darunter schon deutlich, darüber nichts.
 const fogColor = h => ['interpolate', ['linear'], ['elevation'],
   h - 220, rgba(C.fogB, .95), h - 45, rgba(C.fogA, .92), h - 12, rgba(C.fogA, .72), h, rgba(C.fogA, .38), h + 6, rgba(C.fogA, 0)];
+// Zusätzlicher, fast deckender Nebel über den Kartendetails, sonst heben sich Nebel und Land zu wenig ab.
+const nearFogColor = h => ['interpolate', ['linear'], ['elevation'],
+  h - 120, rgba(C.fogNah, 1), h - 25, rgba(C.fogNah, .97), h - 6, rgba(C.fogNah, .85), h, rgba(C.fogNah, .3), h + 4, rgba(C.fogNah, 0)];
 // Namen erscheinen nach Eigenständigkeit (km bis zum nächsten höheren Gipfel), beim Vergrössern immer mehr.
 const byZoom = ['>=', ['get', 'i'], ['step', ['zoom'], 14, 7, 7, 8, 3, 9, 1.5, 10, .6, 11, 0]];
 const upFilter = h => ['all', ['>=', ['get', 'h'], h], byZoom];
@@ -77,14 +80,18 @@ const label = ['format', ['get', 'n'], {}, '\n', {}, ['concat', ['to-string', ['
 const TILES = window.NEBEL_SWISSTOPO || 'https://wmts.geo.admin.ch/1.0.0/';
 const wmts = (layer, ext, maxzoom) => ({ type: 'raster', tiles: [`${TILES}${layer}/default/current/3857/{z}/{x}/{y}.${ext}`], tileSize: 256, minzoom: 8, maxzoom, bounds: [5.9, 45.77, 10.55, 47.85] });
 // Zweimal gezeichnet: kräftig unter dem Nebel und nochmals schwach darüber, damit sie durchschimmert
+const fadeIn = v => ['interpolate', ['linear'], ['zoom'], DETAIL_ZOOM, 0, DETAIL_ZOOM + .6, v];
 const detailLayer = (kind, where, opacity) => ({ id: `${kind}-${where}`, type: 'raster', source: kind, minzoom: DETAIL_ZOOM, layout: { visibility: detail === kind ? 'visible' : 'none' },
-  paint: { 'raster-opacity': ['interpolate', ['linear'], ['zoom'], DETAIL_ZOOM, 0, DETAIL_ZOOM + .6, opacity], 'raster-fade-duration': calm ? 0 : 200,
+  paint: { 'raster-opacity': fadeIn(opacity), 'raster-fade-duration': calm ? 0 : 200,
     // Dunkle Ansicht: Karte umgekehrt, also helle Linien auf dunklem Grund. Das Relief bleibt, nur gedämpft.
-    ...(C === DARK ? (kind === 'karte' ? { 'raster-brightness-min': 1, 'raster-brightness-max': 0 } : { 'raster-brightness-max': .7 }) : {}) } });
+    ...(C === DARK ? (kind === 'karte' ? { 'raster-brightness-min': 1, 'raster-brightness-max': 0 } : { 'raster-brightness-max': .7 })
+      // Helle Ansicht: weisses Kartenpapier abdunkeln, damit das Land kräftig bleibt und sich vom Nebel abhebt
+      : where === 'unten' ? { 'raster-brightness-max': kind === 'karte' ? .72 : .85 } : {}) } });
 function setDetail(d) {
   detail = d; try { localStorage.setItem('details', d); } catch { /* gilt bis zum Neuladen */ }
   markDetail(); if (!ready) return;
   for (const k of ['karte', 'relief']) for (const w of ['unten', 'oben']) map.setLayoutProperty(`${k}-${w}`, 'visibility', d === k ? 'visible' : 'none');
+  map.setLayoutProperty('fog-nah', 'visibility', d === 'aus' ? 'none' : 'visible');
   map.setLayerZoomRange('towns', 0, townMax());
 }
 const townMax = () => (detail === 'karte' ? DETAIL_ZOOM + .3 : 24);   // die Landeskarte hat eigene Ortsnamen
@@ -107,12 +114,14 @@ function style() {
       { id: 'land', type: 'color-relief', source: 'dem', paint: { 'color-relief-color': landColor() } },
       { id: 'shade', type: 'hillshade', source: 'dem', paint: { 'hillshade-exaggeration': ['interpolate', ['linear'], ['zoom'], 6, .55, 11, .42],
         'hillshade-shadow-color': C.shadow, 'hillshade-highlight-color': C.high, 'hillshade-accent-color': C.shadow, 'hillshade-illumination-anchor': 'map' } },
-      detailLayer('karte', 'unten', .55), detailLayer('relief', 'unten', .55),
+      detailLayer('karte', 'unten', C === DARK ? .55 : .42), detailLayer('relief', 'unten', C === DARK ? .55 : .4),
       { id: 'lakes', type: 'fill', source: 'lakes', paint: { 'fill-color': C.lake } },
       { id: 'fog', type: 'color-relief', source: 'dem', paint: { 'color-relief-color': fogColor(fog) } },
+      { id: 'fog-nah', type: 'color-relief', source: 'dem', minzoom: DETAIL_ZOOM, layout: { visibility: detail === 'aus' ? 'none' : 'visible' },
+        paint: { 'color-relief-color': nearFogColor(fog), 'color-relief-opacity': fadeIn(1) } },
       // Seen schimmern zur Orientierung durch den Nebel
       { id: 'lakes-hint', type: 'fill', source: 'lakes', paint: { 'fill-color': C.lake, 'fill-opacity': C === DARK ? .3 : .26 } },
-      detailLayer('karte', 'oben', .22), detailLayer('relief', 'oben', .22),
+      detailLayer('karte', 'oben', .1), detailLayer('relief', 'oben', .1),
       { id: 'border', type: 'line', source: 'border', layout: { 'line-join': 'round' },
         paint: { 'line-color': C.border, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 1.4, 11, 3], 'line-opacity': .8 } },
       { id: 'frame', type: 'fill', source: 'frame', paint: { 'fill-color': C.bg } },
@@ -212,7 +221,7 @@ function setFog(v) {
 }
 function applyFog() {
   frameId = 0;
-  if (ready) map.setPaintProperty('fog', 'color-relief-color', fogColor(fog), { validate: false });
+  if (ready) for (const [l, c] of [['fog', fogColor], ['fog-nah', nearFogColor]]) map.setPaintProperty(l, 'color-relief-color', c(fog), { validate: false });
   if (sel) card();
   slow ||= setTimeout(applyNames, 110);
 }
